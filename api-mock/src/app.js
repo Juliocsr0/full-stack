@@ -1,93 +1,67 @@
 import express from "express";
+import conexao from "../infra/conexao.js";
+
 const app = express();
+
+// Indicar para express ler o body com json
 app.use(express.json());
 
-export default app;
-
-// mock
-const cadastros = [
-    {
-    id: 1,
-    nome: "Fernanda Silva",
-    telefone: "11987654321",
-    cpf: "123.456.789-00",
-    email: "fernanda@gmail.com",
-    idade: 28,
-    endereco: "Rua das Flores, 123"
-    },
-    {
-      id: 2,
-      nome: "Caio Oliveira",
-      telefone: "11922223333",
-      cpf: "987.654.321-11",
-      email: "caio@gmail.com",
-      idade: 32,
-      endereco: "Avenida Brasil, 450"
-    },
-    {
-      id: 3,
-      nome: "Pedro Almeida",
-      telefone: "21999998888",
-      cpf: "321.654.987-55",
-      email: "pedro@hotmail.com",
-      idade: 45,
-      endereco: "Rua Central, 999"
-    }
-];
-
-// ----------------------------------------------------
-
-// Criando funções auxiliares para nomes
-
-// Retornar o objeto por id
-function buscarCadastroPorId(id) {
-    return cadastros.filter((nome) => nome.id == id)
-};
-
-// Pegar a posição ou index do elemento do Arrey por id
-function buscarIdCadastro(id) {
-    return cadastros.findIndex((nome) => nome.id == id);
-};
-
-// -------------------------------------------------------
-
-// Rota principal
 app.get("/", (req, res) => {
-    res.send("Bem vindo ao servidor principal!")
+    res.send("Olá Copa do Mundo!");
 });
 
-// Buscando nomes (lista cadastro)
-app.get("/listacadastros", (req, res) => {
-    res.json(cadastros);
+// Buscar todas as seleções 
+app.get('/selecoes', (req, res) => {
+    const sql = "select * from selecoes";
+
+    conexao.query(sql, (erro, result) => {
+        res.json(result);
+    });
 });
 
-// Criando Post para cadastrar
-app.post("/listacadastros", (req, res) => {
-    cadastros.push(req.body);
-    res.status(201).send('Cadastro cadastrado com sucesso!');
+// Buscando por ID
+app.get('/selecoes/:id', (req, res) => {
+    const id = req.params.id;
+    const sql = "select * from selecoes where id=?;";
+
+    conexao.query(sql, id, (erro, result) => {
+        res.json(result[0]);
+    });
 });
 
-// Criando rota excluir
-app.delete("/listacadastros/:id", (req, res) => {
-    let index = buscarIdCadastro(req.params.id);
-    cadastros.splice(index, 1);
-    res.send(`Cadastro com id ${req.params.id} excluída com sucesso!`);
+// Criando POST para cadastrar
+app.post('/selecoes', (req, res) => {
+    const selecao = req.body;
+    const sql = "INSERT INTO selecoes SET?;";
+
+    conexao.query(sql, selecao, () => {
+        res.json({mensagem: "Cadastrado com sucesso!"});
+    })
 });
 
-// Buscando por id
-app.get("/listacadastros/:id", (req, res) => {
-    let index = req.params.id;
-    res.json(buscarCadastroPorId(index));
-})
+// Deletando registro
+app.delete('/selecoes/:id', (req, res) => {
+    const id = req.params.id;
+    const sql = "delete from selecoes where id=?;";
 
-// Criando rota para alteração (cadastro)
+    conexao.query(sql, id, () => {
+        res.json({menssagem:"delete com sucesso"});
+    });
 
-app.put("/listacadastros/:id", (req, res) => {
-    let index = buscarIdCadastro(req.params.id);
-    cadastros[index].nome = req.body.nome;
-    cadastros[index].email = req.body.email;   
-    cadastros[index].idade = req.body.idade;  
-
-    res.json(cadastros)
 });
 
+// Atualizando registro
+app.put('/selecoes/:id', (req, res) => {
+    const id = req.params.id;
+    const selecao = req.body;
+    const sql = "update selecoes set ? where id=?"
+
+    conexao.query(sql, [selecao, id], () => {
+        res.json ({ mensagem: "Atualizando com sucesso!"})
+    });
+});
+
+
+
+
+export default app;
